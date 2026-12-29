@@ -90,6 +90,8 @@ public sealed class ArchivedAward
 
             var merged = new Dictionary<string, object?>(Fields);
             foreach (var (key, value) in Edits) merged[key] = value;
+            // "player" is the full name of the winner the addon wrote, not of a corrected one.
+            if (Edits.ContainsKey("winner")) merged.Remove("player");
             return merged;
         }
     }

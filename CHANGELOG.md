@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Awards from KART's own loot council go to WowUtils with the full character name and an id in RCLootCouncil's form.
+
 ### Added
 - **Export to WowUtils** on the history screen sends the archive through the website import preview and confirm. A receipt is stored only when WowUtils calls that award a duplicate or accepts it. A confirm that does not answer clearly is not sent again while WowUtils still calls it new.
 - Failed exports are shown as errors, and a second click is ignored while an export is running.

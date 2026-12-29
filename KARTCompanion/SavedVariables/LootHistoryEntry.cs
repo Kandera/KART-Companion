@@ -23,6 +23,11 @@ public sealed class LootHistoryEntry
     public long Time => Num("time") ?? 0;
     public string? Item => Get<string>("item");
     public string? Winner => Get<string>("winner");
+
+    /// <summary>The winner as Name-Realm. A row from KART's own loot council carries it in "player",
+    /// because its winner is the nickname. A row from RCLootCouncil has it in the winner.</summary>
+    public string? FullWinner => Get<string>("player") is { Length: > 0 } player ? player : Winner;
+
     public string? WinnerKey => Get<string>("winnerKey");
     public string? Reason => Get<string>("reason");
     public string? Class => Get<string>("class");

@@ -174,6 +174,38 @@ public class RcLootCouncilJsonWriterTests
     }
 
     [Fact]
+    public void Write_CouncilRow_UsesTheFullNameAndAnRcId()
+    {
+        var entry = Entry(
+            ("id", "k249301c2e3204t1787097690"), ("time", 1787097700d),
+            ("winner", "Nia"), ("player", "Ann-TarrenMill"), ("owner", "Bob-Blackmoore"));
+
+        var json = RcLootCouncilJsonWriter.Write(new[] { entry });
+
+        Assert.Contains("\"player\":\"Ann-TarrenMill\"", json);
+        Assert.Contains("\"owner\":\"Bob-Blackmoore\"", json);
+        Assert.Contains("\"id\":\"1787097690-24930102\"", json);
+        Assert.Contains("\"servertime\":1787097690", json);
+    }
+
+    [Fact]
+    public void Write_CouncilRowWithACorrectedWinner_UsesTheCorrection()
+    {
+        var award = new KARTCompanion.Archive.ArchivedAward
+        {
+            Fields = new Dictionary<string, object?>
+            {
+                ["id"] = "k249301c1e3204t1787097690", ["winner"] = "Nia", ["player"] = "Ann-TarrenMill",
+            },
+            Edits = new Dictionary<string, string> { ["winner"] = "Cat-Blackmoore" },
+        };
+
+        var json = RcLootCouncilJsonWriter.Write(new[] { new LootHistoryEntry(award.EffectiveFields) });
+
+        Assert.Contains("\"player\":\"Cat-Blackmoore\"", json);
+    }
+
+    [Fact]
     public void Write_MissingId_EmitsAnEmptyId()
     {
         var entry = Entry(("time", 100d), ("winner", "A"));

@@ -31,6 +31,8 @@ public static class RcLootCouncilJsonWriter
     private static readonly Regex ItemStringPattern = new(@"\|H(item:[^|]+)\|h", RegexOptions.Compiled);
     private static readonly Regex ItemIdPattern = new(@"item:(\d+)", RegexOptions.Compiled);
 
+    private static readonly Regex CouncilIdPattern = new(@"^k(\d+)c(\d+)e\d+t(\d+)$", RegexOptions.Compiled);
+
     // The display name inside a hyperlink's brackets: |c...|Hitem:...|h[Name]|h|r.
     private static readonly Regex ItemNamePattern = new(@"\[(.*?)\]", RegexOptions.Compiled);
 
@@ -58,7 +60,7 @@ public static class RcLootCouncilJsonWriter
 
         var fields = new[]
         {
-            JsonString("player", e.Winner ?? ""),
+            JsonString("player", e.FullWinner ?? ""),
             JsonString("date", StoredOrFormatted(e, "dateStr", localTime.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture))),
             JsonString("time", StoredOrFormatted(e, "timeStr", localTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture))),
             JsonString("id", IdForExport(e.Id)),
@@ -103,7 +105,7 @@ public static class RcLootCouncilJsonWriter
     {
         var owner = Stored(e, "owner");
         if (owner.Contains('-')) return owner;
-        var winner = e.Winner ?? "";
+        var winner = e.FullWinner ?? "";
         if (!winner.Contains('-')) return owner;
         if (owner.Length == 0) return winner;
         var winnerName = winner[..winner.IndexOf('-')];
@@ -140,9 +142,16 @@ public static class RcLootCouncilJsonWriter
     // KART minted ids as "<unix>-<3 hex digits>" ("%d-%03x"). WowUtils wants
     // "<servertime>-<seq>" with a decimal sequence and no leading zeros.
     // An id that is already in that form, including RC's own, is left alone.
+    // A row from KART's own loot council is known by its drop, "k<item>c<copy>e<boss>t<time>".
+    // Its number is made the same way as in the addon's LH.BuildRCLootCouncilJSON.
     private static string IdForExport(string? id)
     {
         if (string.IsNullOrEmpty(id)) return "";
+        var drop = CouncilIdPattern.Match(id);
+        if (drop.Success &&
+            long.TryParse(drop.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var item) &&
+            long.TryParse(drop.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var copy))
+            return drop.Groups[3].Value + "-" + (item * 100 + copy).ToString(CultureInfo.InvariantCulture);
         var dash = id.IndexOf('-');
         if (dash <= 0 || dash != id.LastIndexOf('-')) return id;
         var prefix = id[..dash];
@@ -162,7 +171,7 @@ public static class RcLootCouncilJsonWriter
 
     private static string ServerTime(LootHistoryEntry e, long time)
     {
-        var id = e.Id;
+        var id = IdForExport(e.Id);
         if (!string.IsNullOrEmpty(id))
         {
             var dash = id.IndexOf('-');
